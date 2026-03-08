@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vertex Academy | Teacher Dashboard</title>
+  <meta name="description" content="Teacher Dashboard - Create, Save and Download Notes and PDFs easily.">
+  <meta name="keywords" content="Teacher Dashboard, Notes, PDF, Vertex Academy, Education, Study Material">
+  
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+  
+  <!-- jsPDF Library for PDF Download -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:'Open Sans',sans-serif; background:#f0f4f8; color:#2C3E50; }
+    .container { width:90%; max-width:900px; margin:auto; }
+    h2 { font-family:'Poppins',sans-serif; font-size:32px; text-align:center; margin:40px 0 10px; }
+    p { text-align:center; margin-bottom:30px; font-size:16px; }
+
+    .notes-form{
+      background:#fff;
+      padding:30px;
+      border-radius:15px;
+      box-shadow:0 8px 20px rgba(0,0,0,0.1);
+      margin-bottom:40px;
+    }
+    .notes-form label { display:block; font-weight:600; margin-bottom:5px; }
+    .notes-form input,
+    .notes-form textarea{
+      width:100%;
+      padding:10px;
+      margin-bottom:20px;
+      border-radius:8px;
+      border:1px solid #ccc;
+      font-size:16px;
+    }
+    .notes-form .btn{
+      background:#2C3E50;
+      color:#fff;
+      padding:10px 20px;
+      border:none;
+      border-radius:5px;
+      cursor:pointer;
+      font-weight:600;
+      transition:0.3s;
+      margin-right:10px;
+    }
+    .notes-form .btn:hover{ background:#E67E22; }
+
+    .saved-notes h3 { font-size:24px; margin-bottom:20px; text-align:left; }
+    .saved-notes ul{ list-style:none; padding:0; }
+    .saved-notes ul li{
+      background:#fff;
+      padding:15px;
+      margin-bottom:10px;
+      border-radius:10px;
+      box-shadow:0 4px 10px rgba(0,0,0,0.05);
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+    }
+    .saved-notes ul li button{
+      background:#E67E22;
+      color:#fff;
+      border:none;
+      padding:5px 10px;
+      border-radius:5px;
+      cursor:pointer;
+      transition:0.3s;
+    }
+    .saved-notes ul li button:hover{ background:#2C3E50; }
+
+    @media(max-width:768px){
+      .notes-form, .saved-notes{ padding:20px; }
+      .notes-form .btn{ margin-bottom:10px; width:100%; }
+    }
+  </style>
+</head>
+<body>
+<!-- Add this at the very start of your teacher dashboard HTML body -->
+<div id="lock-screen" style="position:fixed; inset:0; background:#121212; color:#fff; display:flex; flex-direction:column; justify-content:center; align-items:center; z-index:9999;">
+  <i class="fas fa-lock" style="font-size:4rem; margin-bottom:20px;"></i>
+  <h2>Teacher Dashboard Locked</h2>
+  <input type="password" id="unlockPassword" placeholder="Enter password" style="padding:10px; border-radius:5px; border:none; margin-top:15px; font-size:1rem;">
+  <button id="unlockBtn" style="padding:10px 20px; margin-top:10px; border:none; border-radius:5px; background:#333; color:#fff; cursor:pointer;">Unlock</button>
+  <p id="errorMsg" style="color:red; margin-top:10px; display:none;">Incorrect Password!</p>
+</div>
+
+<script>
+  const correctPassword = "Vertex123"; // change to your own password
+  const lockScreen = document.getElementById('lock-screen');
+  const unlockBtn = document.getElementById('unlockBtn');
+  const errorMsg = document.getElementById('errorMsg');
+  
+  unlockBtn.addEventListener('click', () => {
+    const entered = document.getElementById('unlockPassword').value;
+    if(entered === correctPassword){
+      lockScreen.style.display = 'none';
+    } else {
+      errorMsg.style.display = 'block';
+    }
+  });
+
+  // Optional: Enter key unlock
+  document.getElementById('unlockPassword').addEventListener('keypress', (e)=>{
+    if(e.key === 'Enter') unlockBtn.click();
+  });
+</script>
+  <div class="container">
+    <h2>Teacher Dashboard</h2>
+    <p>Create, Save & Download Notes and PDFs easily.</p>
+
+    <div class="notes-form">
+      <label for="note-title">Title:</label>
+      <input type="text" id="note-title" placeholder="Enter Note Title">
+
+      <label for="note-content">Content:</label>
+      <textarea id="note-content" placeholder="Write your notes here..." rows="6"></textarea>
+
+      <button id="save-note" class="btn">Save Note</button>
+      <button id="download-pdf" class="btn">Download as PDF</button>
+    </div>
+
+    <div class="saved-notes">
+      <h3>Saved Notes</h3>
+      <ul id="notes-list"></ul>
+    </div>
+  </div>
+
+  <script>
+    const saveBtn = document.getElementById("save-note");
+    const downloadBtn = document.getElementById("download-pdf");
+    const notesList = document.getElementById("notes-list");
+
+    // Load notes from localStorage
+    let notesArray = JSON.parse(localStorage.getItem("teacherNotes")) || [];
+
+    function updateNotesList(){
+      notesList.innerHTML = "";
+      notesArray.forEach((note,index) => {
+        const li = document.createElement("li");
+        li.innerHTML = `<strong>${note.title}</strong>
+                        <button onclick="deleteNote(${index})">Delete</button>`;
+        notesList.appendChild(li);
+      });
+      // Save to localStorage
+      localStorage.setItem("teacherNotes", JSON.stringify(notesArray));
+    }
+
+    function deleteNote(index){
+      notesArray.splice(index,1);
+      updateNotesList();
+    }
+
+    // Initial rendering
+    updateNotesList();
+
+    // Save new note
+    saveBtn.addEventListener("click", () => {
+      const title = document.getElementById("note-title").value.trim();
+      const content = document.getElementById("note-content").value.trim();
+      if(title && content){
+        notesArray.push({title, content});
+        updateNotesList();
+        document.getElementById("note-title").value = "";
+        document.getElementById("note-content").value = "";
+        alert("Note Saved!");
+      } else {
+        alert("Please enter both title and content.");
+      }
+    });
+
+    // Download PDF
+    downloadBtn.addEventListener("click", () => {
+      if(notesArray.length === 0){ alert("No notes to download!"); return; }
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      let y = 20;
+      notesArray.forEach((note, i) => {
+        doc.setFontSize(16);
+        doc.text(`${i+1}. ${note.title}`, 10, y);
+        doc.setFontSize(12);
+        let lines = doc.splitTextToSize(note.content, 180);
+        doc.text(lines, 10, y+10);
+        y += lines.length*7 + 20;
+        if(y>280){ doc.addPage(); y=20; }
+      });
+      doc.save("notes.pdf");
+    });
+  </script>
+</body>
+</html>
